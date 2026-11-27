@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ぱれっとハウス 施設予約</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: "BIZ UDPGothic", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background-color: #f4f7f9;
+      color: #222;
+      margin: 0;
+      padding: 12px;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      padding: 18px;
+    }
+    h1 {
+      font-size: 20px;
+      margin: 0 0 8px 0;
+      color: #1a5632;
+      border-bottom: 2px solid #1a5632;
+      padding-bottom: 8px;
+    }
+    .admin-badge {
+      display: none;
+      background: #b91c1c;
+      color: #fff;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+    .guide-text {
+      font-size: 14px;
+      color: #444;
+      margin-bottom: 16px;
+    }
+    /* カレンダーヘッダー */
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      background: #eef5f0;
+      padding: 10px 14px;
+      border-radius: 8px;
+    }
+    .cal-title {
+      font-size: 18px;
+      font-weight: bold;
+    }
+    .nav-btn {
+      background: #1a5632;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .nav-btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    /* カレンダーグリッド */
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+    .cal-dow {
+      font-weight: bold;
+      font-size: 13px;
+      padding: 6px 0;
+      background: #f0f0f0;
+      border-radius: 4px;
+    }
+    .cal-dow.sun { color: #d32f2f; }
+    .cal-dow.sat { color: #1976d2; }
+    .cal-cell {
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      min-height: 70px;
+      padding: 6px 2px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      background: #fff;
+      transition: all 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .cal-cell.empty {
+      background: #fafafa;
+      border-color: #eee;
+    }
+    .cal-cell.selectable {
+      cursor: pointer;
+    }
+    .cal-cell.selectable:hover {
+      background: #e8f5e9;
+      border-color: #1a5632;
+    }
+    .cal-cell.selected {
+      background: #1a5632 !important;
+      color: #fff !important;
+      border-color: #1a5632;
+      font-weight: bold;
+    }
+    .cal-cell.disabled {
+      background: #f2f2f2;
+      color: #aaa;
+      cursor: not-allowed;
+    }
+    .day-num {
+      font-size: 15px;
+      font-weight: bold;
+    }
+    .sun-text { color: #d32f2f; }
+    .sat-text { color: #1976d2; }
+    .selected .sun-text, .selected .sat-text { color: #fff; }
+    .status-badge {
+      font-size: 11px;
+      padding: 2px 4px;
+      border-radius: 4px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    .badge-ok { background: #e8f5e9; color: #1b5e20; }
+    .badge-part { background: #fff8e1; color: #e65100; }
+    .badge-full { background: #ffebee; color: #b71c1c; }
+    .selected .status-badge { background: #fff; color: #1a5632; }
+
+    /* 予約フォームエリア */
+    .form-section {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 2px dashed #ccc;
+      display: none;
+    }
+    .form-section.active {
+      display: block;
+    }
+    .selected-date-box {
+      background: #e8f5e9;
+      border-left: 5px solid #1a5632;
+      padding: 12px 16px;
+      font-size: 17px;
+      font-weight: bold;
+      margin-bottom: 18px;
+      border-radius: 4px;
+    }
+    .field-group {
+      margin-bottom: 16px;
+    }
+    .field-label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 6px;
+      font-size: 15px;
+    }
+    .req {
+      background: #d32f2f;
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      margin-left: 6px;
+    }
+    input[type="text"], input[type="email"], input[type="tel"], textarea {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px; /* iOSでの自動ズーム防止のため16px以上を維持 */
+      border: 1px solid #bbb;
+      border-radius: 6px;
+      font-family: inherit;
+    }
+    .slot-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .slot-item {
+      display: flex;
+      align-items: center;
+      padding: 12px 14px;
+      border: 2px solid #ccc;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      background: #fff;
+    }
+    .slot-item input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      margin-right: 12px;
+    }
+    .slot-item.checked {
+      border-color: #1a5632;
+      background: #f1f8f3;
+      font-weight: bold;
+    }
+    .slot-item.slot-disabled {
+      opacity: 0.45;
+      background: #f5f5f5;
+      cursor: not-allowed;
+    }
+    .slot-note {
+      font-size: 12px;
+      color: #666;
+      margin-top: 4px;
+    }
+    .submit-btn {
+      width: 100%;
+      background: #1a5632;
+      color: #fff;
+      border: none;
+      padding: 15px;
+      font-size: 18px;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .submit-btn:disabled {
+      background: #888;
+      cursor: not-allowed;
+    }
+    .loading-overlay {
+      text-align: center;
+      padding: 28px 12px;
+      color: #1a5632;
+      font-weight: bold;
+    }
+    .result-box {
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: 8px;
+      display: none;
+      font-size: 15px;
+      white-space: pre-wrap;
+    }
+    .result-box.success {
+      background: #e8f5e9;
+      border: 2px solid #1a5632;
+      color: #1b5e20;
+    }
+    .result-box.error {
+      background: #ffebee;
+      border: 2px solid #d32f2f;
+      color: #b71c1c;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>
+      ぱれっとハウス 施設予約
+      <span class="admin-badge" id="adminBadge">管理者モード（先行予約可）</span>
+    </h1>
+    <p class="guide-text">
+      ① カレンダーからご希望の<strong>予約日</strong>をタップしてください。<br>
+      ② 下に表示される<strong>予約可能な時間帯</strong>にチェックを入れ、お名前等を入力して申し込んでください。
+    </p>
+
+    <div class="cal-header">
+      <button type="button" class="nav-btn" id="prevMonthBtn" onclick="changeMonth(-1)">◀ 前月</button>
+      <div class="cal-title" id="calTitle">読み込み中...</div>
+      <button type="button" class="nav-btn" id="nextMonthBtn" onclick="changeMonth(1)">翌月 ▶</button>
+    </div>
+
+    <div id="calLoading" class="loading-overlay">空き状況を確認しています...</div>
+    <div class="cal-grid" id="calGrid" style="display:none;"></div>
+
+    <!-- 予約入力フォーム（日付選択後に表示） -->
+    <div class="form-section" id="formSection">
+      <div class="selected-date-box" id="selectedDateDisplay">選択日：</div>
+
+      <form id="reserveForm" onsubmit="handleSubmit(event)">
+        <input type="hidden" id="selectedDateValue" name="date">
+
+        <div class="field-group">
+          <label class="field-label">利用時間帯（予約可能な枠のみ表示）<span class="req">必須</span></label>
+          <div class="slot-list" id="slotContainer"></div>
+          <div class="slot-note">※「09:00～21:00（終日）」は他の時間帯と同時選択できません。</div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="userName">お名前（フルネーム）<span class="req">必須</span></label>
+          <input type="text" id="userName" placeholder="例：市川 太郎" required>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="userEmail">メールアドレス<span class="req">必須</span></label>
+          <input type="email" id="userEmail" placeholder="例：example@gmail.com" required>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="userPhone">電話番号<span class="req">必須</span></label>
+          <input type="tel" id="userPhone" placeholder="例：090-1234-5678" required>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="userNote">備考（任意）</label>
+          <textarea id="userNote" rows="2" placeholder="連絡事項があればご記入ください"></textarea>
+        </div>
+
+        <button type="submit" class="submit-btn" id="submitBtn">この内容で予約を申し込む</button>
+      </form>
+    </div>
+
+    <div class="result-box" id="resultBox"></div>
+  </div>
+
+  <script>
+    // ★ ここにGASのウェブアプリURL（/execで終わるURL）を貼り付けてください
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwkdDvMg1ulrzBF2HHNfvT6TDxY42na0MYpHTPSO-jZ1Kv19MxRYnwbqWUBYj2GN81OFQ/exec';
+
+    // URLパラメータ (?admin=1) から管理者モードを判定
+    const urlParams = new URLSearchParams(window.location.search);
+    const IS_ADMIN = (urlParams.get('admin') === '1');
+    if (IS_ADMIN) {
+      document.getElementById('adminBadge').style.display = 'inline-block';
+    }
+
+    const TODAY = new Date();
+    const MIN_YEAR = TODAY.getFullYear();
+    const MIN_MONTH = TODAY.getMonth();
+
+    // 一般利用者は当月・翌月・翌々月の3ヶ月間まで
+    const maxDateObj = new Date(MIN_YEAR, MIN_MONTH + 2, 1);
+    const MAX_YEAR = maxDateObj.getFullYear();
+    const MAX_MONTH = maxDateObj.getMonth();
+
+    let currentYear = MIN_YEAR;
+    let currentMonth = MIN_MONTH;
+    let monthDataMap = {};
+
+    window.onload = function() {
+      loadMonthCalendar(currentYear, currentMonth);
+    };
+
+    function changeMonth(delta) {
+      const next = new Date(currentYear, currentMonth + delta, 1);
+      const y = next.getFullYear();
+      const m = next.getMonth();
+
+      if (!IS_ADMIN) {
+        if (y < MIN_YEAR || (y === MIN_YEAR && m < MIN_MONTH)) return;
+        if (y > MAX_YEAR || (y === MAX_YEAR && m > MAX_MONTH)) return;
+      }
+
+      currentYear = y;
+      currentMonth = m;
+      document.getElementById('formSection').classList.remove('active');
+      document.getElementById('resultBox').style.display = 'none';
+      loadMonthCalendar(currentYear, currentMonth);
+    }
+
+    function updateNavButtons() {
+      const prevBtn = document.getElementById('prevMonthBtn');
+      const nextBtn = document.getElementById('nextMonthBtn');
+      if (IS_ADMIN) {
+        prevBtn.disabled = false;
+        nextBtn.disabled = false;
+        return;
+      }
+      prevBtn.disabled = (currentYear === MIN_YEAR && currentMonth === MIN_MONTH);
+      nextBtn.disabled = (currentYear === MAX_YEAR && currentMonth === MAX_MONTH);
+    }
+
+    async function loadMonthCalendar(year, month) {
+      document.getElementById('calTitle').textContent = `${year}年 ${month + 1}月`;
+      document.getElementById('calLoading').style.display = 'block';
+      document.getElementById('calLoading').textContent = '空き状況を確認しています...';
+      document.getElementById('calGrid').style.display = 'none';
+      updateNavButtons();
+
+      try {
+        const query = new URLSearchParams({
+          action: 'availability',
+          year: String(year),
+          month: String(month + 1),
+          admin: IS_ADMIN ? '1' : '0'
+        });
+        const response = await fetch(`${GAS_API_URL}?${query.toString()}`, {
+          method: 'GET',
+          redirect: 'follow'
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const data = await response.json();
+
+        monthDataMap = data.days || {};
+        renderCalendar(year, month);
+        document.getElementById('calLoading').style.display = 'none';
+        document.getElementById('calGrid').style.display = 'grid';
+      } catch (err) {
+        document.getElementById('calLoading').textContent =
+          '空き状況の読み込みに失敗しました。電波状況をご確認のうえ再読み込みしてください。(' + err.message + ')';
+      }
+    }
+
+    function renderCalendar(year, month) {
+      const grid = document.getElementById('calGrid');
+      grid.innerHTML = '';
+
+      const dows = ['日', '月', '火', '水', '木', '金', '土'];
+      dows.forEach((d, idx) => {
+        const div = document.createElement('div');
+        div.className = 'cal-dow' + (idx === 0 ? ' sun' : idx === 6 ? ' sat' : '');
+        div.textContent = d;
+        grid.appendChild(div);
+      });
+
+      const firstDow = new Date(year, month, 1).getDay();
+      const lastDay = new Date(year, month + 1, 0).getDate();
+
+      for (let i = 0; i < firstDow; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'cal-cell empty';
+        grid.appendChild(empty);
+      }
+
+      for (let d = 1; d <= lastDay; d++) {
+        const mm = String(month + 1).padStart(2, '0');
+        const dd = String(d).padStart(2, '0');
+        const dateKey = `${year}/${mm}/${dd}`;
+        const info = monthDataMap[dateKey];
+        const dow = new Date(year, month, d).getDay();
+
+        const cell = document.createElement('div');
+        cell.className = 'cal-cell';
+        cell.dataset.date = dateKey;
+
+        const numSpan = document.createElement('span');
+        numSpan.className = 'day-num' + (dow === 0 ? ' sun-text' : dow === 6 ? ' sat-text' : '');
+        numSpan.textContent = d;
+        cell.appendChild(numSpan);
+
+        const badge = document.createElement('span');
+        badge.className = 'status-badge';
+
+        if (!info || info.isPast) {
+          cell.classList.add('disabled');
+          badge.textContent = '受付終了';
+        } else if (info.availableSlots.length === 0) {
+          cell.classList.add('disabled');
+          badge.classList.add('badge-full');
+          badge.textContent = '× 満席';
+        } else {
+          cell.classList.add('selectable');
+          if (info.availableSlots.length === 4) {
+            badge.classList.add('badge-ok');
+            badge.textContent = '◎ 空き';
+          } else {
+            badge.classList.add('badge-part');
+            badge.textContent = '△ 一部空き';
+          }
+          cell.onclick = function() {
+            selectDate(dateKey, info);
+          };
+        }
+
+        cell.appendChild(badge);
+        grid.appendChild(cell);
+      }
+    }
+
+    function selectDate(dateKey, info) {
+      document.querySelectorAll('.cal-cell').forEach(c => c.classList.remove('selected'));
+      const targetCell = document.querySelector(`.cal-cell[data-date="${dateKey}"]`);
+      if (targetCell) targetCell.classList.add('selected');
+
+      document.getElementById('selectedDateValue').value = dateKey;
+      document.getElementById('selectedDateDisplay').textContent = `選択中の予約日：${info.dateLabel}`;
+      document.getElementById('resultBox').style.display = 'none';
+
+      const container = document.getElementById('slotContainer');
+      container.innerHTML = '';
+
+      info.availableSlots.forEach(slot => {
+        const label = document.createElement('label');
+        label.className = 'slot-item';
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.name = 'timeSlot';
+        cb.value = slot.key;
+        cb.onchange = updateSlotExclusivity;
+
+        const text = document.createTextNode(`${slot.key}（${slot.label}）`);
+        label.appendChild(cb);
+        label.appendChild(text);
+        container.appendChild(label);
+      });
+
+      const formSec = document.getElementById('formSection');
+      formSec.classList.add('active');
+      formSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function updateSlotExclusivity() {
+      const checkboxes = Array.from(document.querySelectorAll('input[name="timeSlot"]'));
+      const fullDayCb = checkboxes.find(cb => cb.value === '09:00～21:00');
+      const otherCbs = checkboxes.filter(cb => cb.value !== '09:00～21:00');
+
+      const isFullDayChecked = fullDayCb && fullDayCb.checked;
+      const isAnyOtherChecked = otherCbs.some(cb => cb.checked);
+
+      checkboxes.forEach(cb => {
+        const parent = cb.parentElement;
+        parent.classList.toggle('checked', cb.checked);
+
+        if (cb.value === '09:00～21:00') {
+          cb.disabled = isAnyOtherChecked;
+          parent.classList.toggle('slot-disabled', isAnyOtherChecked);
+        } else {
+          cb.disabled = isFullDayChecked;
+          parent.classList.toggle('slot-disabled', isFullDayChecked);
+        }
+      });
+    }
+
+    async function handleSubmit(e) {
+      e.preventDefault();
+      const checkedSlots = Array.from(document.querySelectorAll('input[name="timeSlot"]:checked')).map(cb => cb.value);
+      if (checkedSlots.length === 0) {
+        alert('利用時間帯を1つ以上選択してください。');
+        return;
+      }
+
+      const payload = {
+        date: document.getElementById('selectedDateValue').value,
+        slots: checkedSlots,
+        name: document.getElementById('userName').value.trim(),
+        email: document.getElementById('userEmail').value.trim(),
+        phone: document.getElementById('userPhone').value.trim(),
+        note: document.getElementById('userNote').value.trim(),
+        isAdmin: IS_ADMIN
+      };
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = '予約処理を実行中（約10〜15秒かかります）...';
+
+      try {
+        // ※GASへのPOST時はCORSプリフライト(OPTIONS)を回避するためContent-Typeヘッダを指定しない
+        const response = await fetch(GAS_API_URL, {
+          method: 'POST',
+          redirect: 'follow',
+          body: JSON.stringify({
+            action: 'submitReservation',
+            payload: payload
+          })
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const res = await response.json();
+
+        const box = document.getElementById('resultBox');
+        box.style.display = 'block';
+
+        if (res.success) {
+          box.className = 'result-box success';
+          box.textContent = res.message;
+          document.getElementById('reserveForm').reset();
+          document.getElementById('formSection').classList.remove('active');
+          loadMonthCalendar(currentYear, currentMonth);
+        } else {
+          box.className = 'result-box error';
+          box.textContent = res.message;
+        }
+        box.scrollIntoView({ behavior: 'smooth' });
+      } catch (err) {
+        const box = document.getElementById('resultBox');
+        box.style.display = 'block';
+        box.className = 'result-box error';
+        box.textContent = '通信エラーが発生しました：' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'この内容で予約を申し込む';
+      }
+    }
+  </script>
+</body>
+</html>
