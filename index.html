@@ -39,6 +39,64 @@
       margin-left: 8px;
       vertical-align: middle;
     }
+    /* 管理者認証ボックス */
+    .admin-auth-box {
+      display: none;
+      background: #fff5f5;
+      border: 2px solid #b91c1c;
+      border-radius: 10px;
+      padding: 18px;
+      margin: 14px 0;
+    }
+    .admin-auth-title {
+      font-size: 17px;
+      font-weight: bold;
+      color: #b91c1c;
+      margin: 0 0 8px 0;
+    }
+    .admin-auth-desc {
+      font-size: 14px;
+      color: #333;
+      margin: 0 0 14px 0;
+    }
+    .admin-auth-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .admin-auth-row input {
+      flex: 1;
+      min-width: 180px;
+    }
+    .admin-auth-btn {
+      background: #b91c1c;
+      color: #fff;
+      border: none;
+      padding: 12px 18px;
+      font-size: 15px;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .admin-auth-btn:disabled {
+      background: #999;
+      cursor: not-allowed;
+    }
+    .admin-auth-error {
+      color: #b91c1c;
+      font-size: 14px;
+      font-weight: bold;
+      margin-top: 10px;
+      display: none;
+    }
+    .admin-back-link {
+      display: inline-block;
+      margin-top: 12px;
+      font-size: 13px;
+      color: #1a5632;
+      text-decoration: underline;
+      cursor: pointer;
+    }
     .guide-text {
       font-size: 14px;
       color: #444;
@@ -177,7 +235,7 @@
       border-radius: 3px;
       margin-left: 6px;
     }
-    input[type="text"], input[type="email"], input[type="tel"], textarea {
+    input[type="text"], input[type="email"], input[type="tel"], input[type="password"], textarea {
       width: 100%;
       padding: 12px;
       font-size: 16px; /* iOSでの自動ズーム防止のため16px以上を維持 */
@@ -268,55 +326,73 @@
       ぱれっとハウス 施設予約
       <span class="admin-badge" id="adminBadge">管理者モード（先行予約可）</span>
     </h1>
-    <p class="guide-text">
-      ① カレンダーからご希望の<strong>予約日</strong>をタップしてください。<br>
-      ② 表示された<strong>予約可能な時間帯</strong>にチェックを入れ、お名前等を入力してください。
-    </p>
 
-    <div class="cal-header">
-      <button type="button" class="nav-btn" id="prevMonthBtn" onclick="changeMonth(-1)">◀ 前月</button>
-      <div class="cal-title" id="calTitle">読み込み中...</div>
-      <button type="button" class="nav-btn" id="nextMonthBtn" onclick="changeMonth(1)">翌月 ▶</button>
+    <!-- 管理者暗証番号入力画面（?admin=1 のとき表示） -->
+    <div class="admin-auth-box" id="adminAuthBox">
+      <div class="admin-auth-title">管理者モード 暗証番号の確認</div>
+      <p class="admin-auth-desc">
+        管理者モード（3ヶ月より先の先行予約）を利用するには、管理者用暗証番号を入力してください。
+      </p>
+      <div class="admin-auth-row">
+        <input type="password" id="adminPassInput" placeholder="管理者暗証番号を入力" onkeydown="if(event.key==='Enter'){event.preventDefault();verifyAdmin();}">
+        <button type="button" class="admin-auth-btn" id="adminVerifyBtn" onclick="verifyAdmin()">認証して開く</button>
+      </div>
+      <div class="admin-auth-error" id="adminAuthError"></div>
+      <a class="admin-back-link" onclick="switchToPublicMode()">一般利用者画面として予約する</a>
     </div>
 
-    <div id="calLoading" class="loading-overlay">空き状況を確認しています...</div>
-    <div class="cal-grid" id="calGrid" style="display:none;"></div>
+    <!-- メイン予約エリア -->
+    <div id="mainReserveArea">
+      <p class="guide-text">
+        ① カレンダーからご希望の<strong>予約日</strong>をタップしてください。<br>
+        ② 下に表示される<strong>予約可能な時間帯</strong>にチェックを入れ、お名前等を入力して申し込んでください。
+      </p>
 
-    <!-- 予約入力フォーム（日付選択後に表示） -->
-    <div class="form-section" id="formSection">
-      <div class="selected-date-box" id="selectedDateDisplay">選択日：</div>
+      <div class="cal-header">
+        <button type="button" class="nav-btn" id="prevMonthBtn" onclick="changeMonth(-1)">◀ 前月</button>
+        <div class="cal-title" id="calTitle">読み込み中...</div>
+        <button type="button" class="nav-btn" id="nextMonthBtn" onclick="changeMonth(1)">翌月 ▶</button>
+      </div>
 
-      <form id="reserveForm" onsubmit="handleSubmit(event)">
-        <input type="hidden" id="selectedDateValue" name="date">
+      <div id="calLoading" class="loading-overlay">空き状況を確認しています...</div>
+      <div class="cal-grid" id="calGrid" style="display:none;"></div>
 
-        <div class="field-group">
-          <label class="field-label">利用時間帯（予約可能な枠のみ表示）<span class="req">必須</span></label>
-          <div class="slot-list" id="slotContainer"></div>
-          <div class="slot-note">※「09:00～21:00（終日）」は他の時間帯と同時選択できません。</div>
-        </div>
+      <!-- 予約入力フォーム（日付選択後に表示） -->
+      <div class="form-section" id="formSection">
+        <div class="selected-date-box" id="selectedDateDisplay">選択日：</div>
 
-        <div class="field-group">
-          <label class="field-label" for="userName">お名前（フルネーム）<span class="req">必須</span></label>
-          <input type="text" id="userName" placeholder="例：市川 太郎" required>
-        </div>
+        <form id="reserveForm" onsubmit="handleSubmit(event)">
+          <input type="hidden" id="selectedDateValue" name="date">
 
-        <div class="field-group">
-          <label class="field-label" for="userEmail">メールアドレス<span class="req">必須</span></label>
-          <input type="email" id="userEmail" placeholder="例：example@gmail.com" required>
-        </div>
+          <div class="field-group">
+            <label class="field-label">利用時間帯（予約可能な枠のみ表示）<span class="req">必須</span></label>
+            <div class="slot-list" id="slotContainer"></div>
+            <div class="slot-note">※「09:00～21:00（終日）」は他の時間帯と同時選択できません。</div>
+          </div>
 
-        <div class="field-group">
-          <label class="field-label" for="userPhone">電話番号<span class="req">必須</span></label>
-          <input type="tel" id="userPhone" placeholder="例：090-1234-5678" required>
-        </div>
+          <div class="field-group">
+            <label class="field-label" for="userName">お名前（フルネーム）<span class="req">必須</span></label>
+            <input type="text" id="userName" placeholder="例：市川 太郎" required>
+          </div>
 
-        <div class="field-group">
-          <label class="field-label" for="userNote">備考（任意）</label>
-          <textarea id="userNote" rows="2" placeholder="連絡事項があればご記入ください"></textarea>
-        </div>
+          <div class="field-group">
+            <label class="field-label" for="userEmail">メールアドレス<span class="req">必須</span></label>
+            <input type="email" id="userEmail" placeholder="例：example@gmail.com" required>
+          </div>
 
-        <button type="submit" class="submit-btn" id="submitBtn">この内容で予約を申し込む</button>
-      </form>
+          <div class="field-group">
+            <label class="field-label" for="userPhone">電話番号<span class="req">必須</span></label>
+            <input type="tel" id="userPhone" placeholder="例：090-1234-5678" required>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="userNote">備考（任意）</label>
+            <textarea id="userNote" rows="2" placeholder="連絡事項があればご記入ください"></textarea>
+          </div>
+
+          <button type="submit" class="submit-btn" id="submitBtn">この内容で予約を申し込む</button>
+        </form>
+      </div>
     </div>
 
     <div class="result-box" id="resultBox"></div>
@@ -326,12 +402,11 @@
     // ★ ここにGASのウェブアプリURL（/execで終わるURL）を貼り付けてください
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwkdDvMg1ulrzBF2HHNfvT6TDxY42na0MYpHTPSO-jZ1Kv19MxRYnwbqWUBYj2GN81OFQ/exec';
 
-    // URLパラメータ (?admin=1) から管理者モードを判定
+    // URLパラメータ (?admin=1) から管理者モード要求を判定
     const urlParams = new URLSearchParams(window.location.search);
-    const IS_ADMIN = (urlParams.get('admin') === '1');
-    if (IS_ADMIN) {
-      document.getElementById('adminBadge').style.display = 'inline-block';
-    }
+    const WANT_ADMIN = (urlParams.get('admin') === '1');
+    let IS_ADMIN = false;
+    let ADMIN_PASS = '';
 
     const TODAY = new Date();
     const MIN_YEAR = TODAY.getFullYear();
@@ -347,8 +422,78 @@
     let monthDataMap = {};
 
     window.onload = function() {
-      loadMonthCalendar(currentYear, currentMonth);
+      if (WANT_ADMIN) {
+        document.getElementById('mainReserveArea').style.display = 'none';
+        document.getElementById('adminAuthBox').style.display = 'block';
+        const savedPass = sessionStorage.getItem('palette_admin_pass') || '';
+        if (savedPass) {
+          document.getElementById('adminPassInput').value = savedPass;
+          verifyAdmin();
+        }
+      } else {
+        loadMonthCalendar(currentYear, currentMonth);
+      }
     };
+
+    function switchToPublicMode() {
+      IS_ADMIN = false;
+      ADMIN_PASS = '';
+      document.getElementById('adminAuthBox').style.display = 'none';
+      document.getElementById('adminBadge').style.display = 'none';
+      document.getElementById('mainReserveArea').style.display = 'block';
+      currentYear = MIN_YEAR;
+      currentMonth = MIN_MONTH;
+      loadMonthCalendar(currentYear, currentMonth);
+    }
+
+    async function verifyAdmin() {
+      const input = document.getElementById('adminPassInput').value.trim();
+      const errBox = document.getElementById('adminAuthError');
+      const btn = document.getElementById('adminVerifyBtn');
+
+      if (!input) {
+        errBox.textContent = '暗証番号を入力してください。';
+        errBox.style.display = 'block';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '確認中...';
+      errBox.style.display = 'none';
+
+      try {
+        const query = new URLSearchParams({
+          action: 'verifyAdmin',
+          adminPass: input
+        });
+        const response = await fetch(`${GAS_API_URL}?${query.toString()}`, {
+          method: 'GET',
+          redirect: 'follow'
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const res = await response.json();
+
+        if (res.success) {
+          IS_ADMIN = true;
+          ADMIN_PASS = input;
+          sessionStorage.setItem('palette_admin_pass', input);
+          document.getElementById('adminAuthBox').style.display = 'none';
+          document.getElementById('adminBadge').style.display = 'inline-block';
+          document.getElementById('mainReserveArea').style.display = 'block';
+          loadMonthCalendar(currentYear, currentMonth);
+        } else {
+          sessionStorage.removeItem('palette_admin_pass');
+          errBox.textContent = res.message || '管理者暗証番号が正しくありません。';
+          errBox.style.display = 'block';
+        }
+      } catch (err) {
+        errBox.textContent = '認証通信に失敗しました：' + err.message;
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '認証して開く';
+      }
+    }
 
     function changeMonth(delta) {
       const next = new Date(currentYear, currentMonth + delta, 1);
@@ -391,7 +536,8 @@
           action: 'availability',
           year: String(year),
           month: String(month + 1),
-          admin: IS_ADMIN ? '1' : '0'
+          admin: IS_ADMIN ? '1' : '0',
+          adminPass: IS_ADMIN ? ADMIN_PASS : ''
         });
         const response = await fetch(`${GAS_API_URL}?${query.toString()}`, {
           method: 'GET',
@@ -399,6 +545,19 @@
         });
         if (!response.ok) throw new Error('HTTP ' + response.status);
         const data = await response.json();
+
+        if (data.error === 'AUTH_FAILED') {
+          IS_ADMIN = false;
+          ADMIN_PASS = '';
+          sessionStorage.removeItem('palette_admin_pass');
+          document.getElementById('mainReserveArea').style.display = 'none';
+          document.getElementById('adminBadge').style.display = 'none';
+          document.getElementById('adminAuthBox').style.display = 'block';
+          const errBox = document.getElementById('adminAuthError');
+          errBox.textContent = data.message || '管理者暗証番号が正しくありません。';
+          errBox.style.display = 'block';
+          return;
+        }
 
         monthDataMap = data.days || {};
         renderCalendar(year, month);
@@ -546,7 +705,8 @@
         email: document.getElementById('userEmail').value.trim(),
         phone: document.getElementById('userPhone').value.trim(),
         note: document.getElementById('userNote').value.trim(),
-        isAdmin: IS_ADMIN
+        isAdmin: IS_ADMIN,
+        adminPass: ADMIN_PASS
       };
 
       const btn = document.getElementById('submitBtn');
