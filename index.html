@@ -39,7 +39,6 @@
       margin-left: 8px;
       vertical-align: middle;
     }
-    /* 管理者認証ボックス */
     .admin-auth-box {
       display: none;
       background: #fff5f5;
@@ -102,7 +101,6 @@
       color: #444;
       margin-bottom: 16px;
     }
-    /* カレンダーヘッダー */
     .cal-header {
       display: flex;
       justify-content: space-between;
@@ -129,7 +127,6 @@
       background: #ccc;
       cursor: not-allowed;
     }
-    /* カレンダーグリッド */
     .cal-grid {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
@@ -198,8 +195,6 @@
     .badge-part { background: #fff8e1; color: #e65100; }
     .badge-full { background: #ffebee; color: #b71c1c; }
     .selected .status-badge { background: #fff; color: #1a5632; }
-
-    /* 予約フォームエリア */
     .form-section {
       margin-top: 24px;
       padding-top: 20px;
@@ -238,7 +233,7 @@
     input[type="text"], input[type="email"], input[type="tel"], input[type="password"], textarea {
       width: 100%;
       padding: 12px;
-      font-size: 16px; /* iOSでの自動ズーム防止のため16px以上を維持 */
+      font-size: 16px;
       border: 1px solid #bbb;
       border-radius: 6px;
       font-family: inherit;
@@ -300,6 +295,57 @@
       color: #1a5632;
       font-weight: bold;
     }
+    .household-select-box {
+      display: none;
+      margin: 18px 0;
+      padding: 16px;
+      background: #f0fdf4;
+      border: 2px solid #1a5632;
+      border-radius: 10px;
+    }
+    .household-select-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #1a5632;
+      margin: 0 0 6px 0;
+    }
+    .household-select-desc {
+      font-size: 13.5px;
+      color: #333;
+      margin: 0 0 12px 0;
+    }
+    .household-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .household-item {
+      display: flex;
+      align-items: center;
+      padding: 11px 13px;
+      border: 2px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    .household-item input[type="radio"] {
+      width: 20px;
+      height: 20px;
+      margin-right: 11px;
+      flex-shrink: 0;
+    }
+    .household-item.checked {
+      border-color: #1a5632;
+      background: #dcfce7;
+      font-weight: bold;
+    }
+    .household-item.none-option.checked {
+      border-color: #b45309;
+      background: #fef3c7;
+      color: #92400e;
+      font-weight: bold;
+    }
     .result-box {
       margin-top: 20px;
       padding: 18px;
@@ -327,7 +373,6 @@
       <span class="admin-badge" id="adminBadge">管理者モード（先行予約可）</span>
     </h1>
 
-    <!-- 管理者暗証番号入力画面（?admin=1 のとき表示） -->
     <div class="admin-auth-box" id="adminAuthBox">
       <div class="admin-auth-title">管理者モード 暗証番号の確認</div>
       <p class="admin-auth-desc">
@@ -341,7 +386,6 @@
       <a class="admin-back-link" onclick="switchToPublicMode()">一般利用者画面として予約する</a>
     </div>
 
-    <!-- メイン予約エリア -->
     <div id="mainReserveArea">
       <p class="guide-text">
         ① カレンダーからご希望の<strong>予約日</strong>をタップしてください。<br>
@@ -349,15 +393,14 @@
       </p>
 
       <div class="cal-header">
-        <button type="button" class="nav-btn" id="prevMonthBtn" onclick="changeMonth(-1)">◀ 前月</button>
+        <button type="button" class="nav-btn" id="prevMonthBtn" onclick="changeMonth(-1)">・ 前月</button>
         <div class="cal-title" id="calTitle">読み込み中...</div>
-        <button type="button" class="nav-btn" id="nextMonthBtn" onclick="changeMonth(1)">翌月 ▶</button>
+        <button type="button" class="nav-btn" id="nextMonthBtn" onclick="changeMonth(1)">翌月 ・</button>
       </div>
 
       <div id="calLoading" class="loading-overlay">空き状況を確認しています...</div>
       <div class="cal-grid" id="calGrid" style="display:none;"></div>
 
-      <!-- 予約入力フォーム（日付選択後に表示） -->
       <div class="form-section" id="formSection">
         <div class="selected-date-box" id="selectedDateDisplay">選択日：</div>
 
@@ -372,7 +415,7 @@
 
           <div class="field-group">
             <label class="field-label" for="userName">お名前（フルネーム）<span class="req">必須</span></label>
-            <input type="text" id="userName" placeholder="例：市川 太郎" required>
+            <input type="text" id="userName" placeholder="例：市川 太郎" oninput="resetHouseholdSelection()" required>
           </div>
 
           <div class="field-group">
@@ -390,6 +433,15 @@
             <textarea id="userNote" rows="2" placeholder="連絡事項があればご記入ください"></textarea>
           </div>
 
+          <div class="household-select-box" id="householdSelectBox">
+            <div class="household-select-title">町会名簿に同じ苗字の世帯が見つかりました</div>
+            <p class="household-select-desc">
+              ご入力いただいたお名前はフルネームで名簿と一致しませんでしたが、同じ苗字の世帯が登録されています。<br>
+              該当する世帯を選択して、もう一度「この内容で予約を申し込む」を押してください。
+            </p>
+            <div class="household-list" id="householdListContainer"></div>
+          </div>
+
           <button type="submit" class="submit-btn" id="submitBtn">この内容で予約を申し込む</button>
         </form>
       </div>
@@ -402,7 +454,6 @@
     // ★ ここにGASのウェブアプリURL（/execで終わるURL）を貼り付けてください
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwkdDvMg1ulrzBF2HHNfvT6TDxY42na0MYpHTPSO-jZ1Kv19MxRYnwbqWUBYj2GN81OFQ/exec';
 
-    // URLパラメータ (?admin=1) から管理者モード要求を判定
     const urlParams = new URLSearchParams(window.location.search);
     const WANT_ADMIN = (urlParams.get('admin') === '1');
     let IS_ADMIN = false;
@@ -412,7 +463,6 @@
     const MIN_YEAR = TODAY.getFullYear();
     const MIN_MONTH = TODAY.getMonth();
 
-    // 一般利用者は当月・翌月・翌々月の3ヶ月間まで
     const maxDateObj = new Date(MIN_YEAR, MIN_MONTH + 2, 1);
     const MAX_YEAR = maxDateObj.getFullYear();
     const MAX_MONTH = maxDateObj.getMonth();
@@ -643,6 +693,7 @@
       document.getElementById('selectedDateValue').value = dateKey;
       document.getElementById('selectedDateDisplay').textContent = `選択中の予約日：${info.dateLabel}`;
       document.getElementById('resultBox').style.display = 'none';
+      resetHouseholdSelection();
 
       const container = document.getElementById('slotContainer');
       container.innerHTML = '';
@@ -690,12 +741,79 @@
       });
     }
 
+    let isAwaitingHouseholdSelection = false;
+
+    function resetHouseholdSelection() {
+      isAwaitingHouseholdSelection = false;
+      const box = document.getElementById('householdSelectBox');
+      const container = document.getElementById('householdListContainer');
+      if (box) box.style.display = 'none';
+      if (container) container.innerHTML = '';
+    }
+
+    function renderHouseholdCandidates(candidates) {
+      isAwaitingHouseholdSelection = true;
+      const box = document.getElementById('householdSelectBox');
+      const container = document.getElementById('householdListContainer');
+      container.innerHTML = '';
+
+      (candidates || []).forEach((cand) => {
+        const label = document.createElement('label');
+        label.className = 'household-item';
+        const rb = document.createElement('input');
+        rb.type = 'radio';
+        rb.name = 'householdCandidate';
+        rb.value = cand.label;
+        rb.onchange = updateHouseholdRadioStyle;
+        const txt = document.createTextNode(cand.label);
+        label.appendChild(rb);
+        label.appendChild(txt);
+        container.appendChild(label);
+      });
+
+      const noneLabel = document.createElement('label');
+      noneLabel.className = 'household-item none-option';
+      const noneRb = document.createElement('input');
+      noneRb.type = 'radio';
+      noneRb.name = 'householdCandidate';
+      noneRb.value = '__NONE__';
+      noneRb.onchange = updateHouseholdRadioStyle;
+      const noneTxt = document.createTextNode('該当なし（町会会員ではない）');
+      noneLabel.appendChild(noneRb);
+      noneLabel.appendChild(noneTxt);
+      container.appendChild(noneLabel);
+
+      box.style.display = 'block';
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function updateHouseholdRadioStyle() {
+      const radios = Array.from(document.querySelectorAll('input[name="householdCandidate"]'));
+      radios.forEach((rb) => {
+        rb.parentElement.classList.toggle('checked', rb.checked);
+      });
+    }
+
     async function handleSubmit(e) {
       e.preventDefault();
       const checkedSlots = Array.from(document.querySelectorAll('input[name="timeSlot"]:checked')).map(cb => cb.value);
       if (checkedSlots.length === 0) {
         alert('利用時間帯を1つ以上選択してください。');
         return;
+      }
+
+      let householdSelection = null;
+      if (isAwaitingHouseholdSelection) {
+        const picked = document.querySelector('input[name="householdCandidate"]:checked');
+        if (!picked) {
+          alert('該当する世帯、または「該当なし（町会会員ではない）」を選択してください。');
+          return;
+        }
+        if (picked.value === '__NONE__') {
+          householdSelection = { selected: false, label: '' };
+        } else {
+          householdSelection = { selected: true, label: picked.value };
+        }
       }
 
       const payload = {
@@ -706,15 +824,15 @@
         phone: document.getElementById('userPhone').value.trim(),
         note: document.getElementById('userNote').value.trim(),
         isAdmin: IS_ADMIN,
-        adminPass: ADMIN_PASS
+        adminPass: ADMIN_PASS,
+        householdSelection: householdSelection
       };
 
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
-      btn.textContent = '予約処理を実行中（約10〜15秒かかります）...';
+      btn.textContent = '予約処理を実行中（約10～15秒かかります）...';
 
       try {
-        // ※GASへのPOST時はCORSプリフライト(OPTIONS)を回避するためContent-Typeヘッダを指定しない
         const response = await fetch(GAS_API_URL, {
           method: 'POST',
           redirect: 'follow',
@@ -727,11 +845,18 @@
         const res = await response.json();
 
         const box = document.getElementById('resultBox');
-        box.style.display = 'block';
 
+        if (res.needHouseholdSelection) {
+          box.style.display = 'none';
+          renderHouseholdCandidates(res.candidates || []);
+          return;
+        }
+
+        box.style.display = 'block';
         if (res.success) {
           box.className = 'result-box success';
           box.textContent = res.message;
+          resetHouseholdSelection();
           document.getElementById('reserveForm').reset();
           document.getElementById('formSection').classList.remove('active');
           loadMonthCalendar(currentYear, currentMonth);
